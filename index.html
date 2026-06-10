@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yu Wallpaper</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="wallpaper-shell">
+      <div class="background-layer"></div>
+      <div class="grid-layer"></div>
+      <div class="scan-layer"></div>
+
+      <main class="hud-layout" aria-label="System HUD wallpaper preview">
+        <section class="hud-panel time-panel" data-panel="time">
+          <div class="panel-topline">
+            <span class="panel-kicker">LOCAL SYSTEM</span>
+            <span class="panel-state">SYNCED</span>
+          </div>
+          <div class="clock" id="clock">00:00:00</div>
+          <div class="date-line" id="dateLine">MON 0000-00-00</div>
+          <div class="tiny-grid" id="timeRows">
+            <span>UPTIME</span>
+            <strong id="uptime">000:00:00</strong>
+            <span>PROFILE</span>
+            <strong>DESKTOP HUD</strong>
+          </div>
+        </section>
+
+        <section class="hud-panel media-panel" data-panel="media">
+          <div class="panel-topline">
+            <span class="panel-kicker">NOW PLAYING</span>
+            <span class="panel-state" id="playbackState">PLACEHOLDER</span>
+          </div>
+          <div class="media-title" id="mediaTitle">AUDIO TITLE PLACEHOLDER</div>
+          <div class="media-artist" id="mediaArtist">AUDIO ARTIST PLACEHOLDER</div>
+          <div class="volume-row">
+            <span>VOLUME</span>
+            <div class="bar-track"><i id="volumeBar"></i></div>
+            <strong id="volumeText">42%</strong>
+          </div>
+          <div class="media-visual-row">
+            <canvas class="album-canvas" id="albumCanvas" width="56" height="56" aria-label="Album cover placeholder"></canvas>
+            <canvas class="audio-canvas" id="audioCanvas" width="420" height="56" aria-label="Audio spectrum placeholder"></canvas>
+          </div>
+        </section>
+
+        <section class="hud-panel cpu-summary-panel" data-panel="cpu-summary">
+          <div class="panel-topline">
+            <span class="panel-kicker">CPU PACKAGE</span>
+            <span class="panel-state">LIVE</span>
+          </div>
+          <div class="load-readout cpu-load-row">
+            <span>LOAD</span>
+            <div class="bar-track"><i id="cpuLoadBar"></i></div>
+            <strong><i class="load-lamp" id="cpuLoadLamp" aria-hidden="true"></i><span id="cpuUsage">00%</span></strong>
+          </div>
+          <div class="metric-strip">
+            <div>
+              <span>MODEL</span>
+              <strong id="cpuModel">UNKNOWN CPU</strong>
+            </div>
+            <div>
+              <span>FREQ</span>
+              <strong id="cpuFreq">0.00 GHz</strong>
+            </div>
+            <div>
+              <span>VCORE</span>
+              <strong id="cpuVolt">0.000 V</strong>
+            </div>
+            <div>
+              <span>CORES</span>
+              <strong id="cpuCores">16T</strong>
+            </div>
+          </div>
+          <canvas class="wide-chart" id="cpuTotalChart" width="520" height="130" aria-label="CPU usage chart placeholder"></canvas>
+        </section>
+
+        <section class="hud-panel cpu-grid-panel" data-panel="cpu-cores">
+          <div class="panel-topline">
+            <span class="panel-kicker">LOGICAL PROCESSORS</span>
+            <span class="panel-state">PER CORE</span>
+          </div>
+          <div class="core-grid" id="coreGrid"></div>
+        </section>
+
+        <section class="hud-panel terminal-panel" data-panel="terminal">
+          <div class="panel-topline">
+            <span class="panel-kicker">PROCESS QUEUE</span>
+            <span class="panel-state" id="terminalState">EXEC</span>
+          </div>
+          <div class="terminal-output" id="terminalOutput"></div>
+        </section>
+
+        <section class="hud-panel memory-panel" data-panel="memory">
+          <div class="panel-topline">
+            <span class="panel-kicker">MEMORY</span>
+            <span class="panel-state">ALLOC</span>
+          </div>
+          <div class="memory-main">
+            <div>
+              <span class="label">USED</span>
+              <strong id="memoryUsed">00.0 GB / 00.0 GB</strong>
+            </div>
+            <div>
+              <span class="label">FREQ</span>
+              <strong id="memoryFreq">0000 MHz</strong>
+            </div>
+          </div>
+          <div class="volume-row memory-row">
+            <span>LOAD</span>
+            <div class="bar-track"><i id="memoryBar"></i></div>
+            <strong><i class="load-lamp" id="memoryLoadLamp" aria-hidden="true"></i><span id="memoryPercent">00%</span></strong>
+          </div>
+          <canvas class="wide-chart" id="memoryChart" width="520" height="128" aria-label="Memory usage chart placeholder"></canvas>
+        </section>
+
+        <section class="hud-panel gpu-panel" data-panel="gpu">
+          <div class="panel-topline">
+            <span class="panel-kicker">GRAPHICS</span>
+            <span class="panel-state" id="gpuCount">2 DEVICES</span>
+          </div>
+          <div class="gpu-list" id="gpuList"></div>
+        </section>
+
+        <section class="hud-panel network-panel" data-panel="network">
+          <div class="panel-topline">
+            <span class="panel-kicker">NETWORK ADAPTERS</span>
+            <span class="panel-state">THROUGHPUT</span>
+          </div>
+          <div class="network-list" id="networkList"></div>
+        </section>
+
+        <section class="hud-panel storage-panel panel-hidden" data-panel="storage-array">
+          <div class="panel-topline">
+            <span class="panel-kicker">STORAGE ARRAY</span>
+            <span class="panel-state" data-role="storage-state">LOCAL BUS</span>
+          </div>
+          <div class="storage-io">
+            <div><span>READ</span><strong data-role="storage-read">0.0 MB/S</strong></div>
+            <div><span>WRITE</span><strong data-role="storage-write">0.0 MB/S</strong></div>
+          </div>
+          <canvas class="storage-chart" data-role="storage-chart" width="520" height="78"></canvas>
+          <div class="storage-list" data-role="storage-list"></div>
+        </section>
+
+        <section class="hud-panel thermal-panel panel-hidden" data-panel="thermal-bus">
+          <div class="panel-topline">
+            <span class="panel-kicker">THERMAL BUS</span>
+            <span class="panel-state" data-role="thermal-state">SENSOR</span>
+          </div>
+          <div class="thermal-prime">
+            <div>
+              <span>CPU PACKAGE</span>
+              <strong data-role="thermal-cpu-temp">-- C</strong>
+            </div>
+          </div>
+          <div class="thermal-list" data-role="thermal-list"></div>
+        </section>
+
+        <section class="hud-panel process-watch-panel panel-hidden" data-panel="process-watch">
+          <div class="panel-topline">
+            <span class="panel-kicker">PROCESS WATCH</span>
+            <span class="panel-state">TOP LOAD</span>
+          </div>
+          <div class="process-list" data-role="process-list"></div>
+        </section>
+
+        <section class="hud-panel status-panel" data-panel="status">
+          <div class="panel-topline">
+            <span class="panel-kicker">DATA LINK</span>
+            <span class="panel-state" id="dataLinkState">STANDBY</span>
+          </div>
+          <div class="status-grid">
+            <span>SENSOR BRIDGE</span>
+            <strong id="telemetryStatus">WAITING FOR NATIVE DATA</strong>
+            <span>RENDER MODE</span>
+            <strong>HTML PROTOTYPE</strong>
+            <span>BACKGROUND</span>
+            <strong>DEEP GRAY / IMAGE READY</strong>
+          </div>
+        </section>
+
+        <section class="hud-panel signal-log-panel panel-hidden" data-panel="signal-log">
+          <div class="panel-topline">
+            <span class="panel-kicker">SIGNAL LOG</span>
+            <span class="panel-state">EVENTS</span>
+          </div>
+          <div class="signal-log-list" data-role="signal-log-list"></div>
+        </section>
+
+        <section class="hud-panel particle-model-panel panel-hidden" data-panel="particle-model">
+          <div class="panel-topline">
+            <span class="panel-kicker">PARTICLE MODEL</span>
+            <span class="panel-state" data-role="particle-model-state">READY</span>
+          </div>
+          <div class="particle-model-stage" data-role="particle-stage">
+            <canvas class="particle-model-canvas" data-role="particle-canvas" width="640" height="360" aria-label="Particle model renderer"></canvas>
+            <div class="particle-model-readout">
+              <span data-role="particle-model-name">SPACESHIP.BIN</span>
+              <strong data-role="particle-model-count">0000 PTS</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="hud-panel particle-icon-panel panel-hidden" data-panel="particle-icon">
+          <div class="panel-topline">
+            <span class="panel-kicker">PARTICLE ICON</span>
+            <span class="panel-state" data-role="particle-icon-state">PATTERN</span>
+          </div>
+          <div class="particle-icon-stage" data-role="particle-icon-stage">
+            <canvas class="particle-icon-canvas" data-role="particle-icon-canvas" width="320" height="320" aria-label="Interactive 2D particle icon renderer"></canvas>
+            <div class="particle-icon-readout">
+              <span data-role="particle-icon-name">DATA MONOLITH</span>
+              <strong data-role="particle-icon-count">0900 PTS</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="hud-panel weather-panel panel-hidden" data-panel="weather">
+          <div class="panel-topline">
+            <span class="panel-kicker">WEATHER</span>
+            <span class="panel-state">ONLINE</span>
+          </div>
+          <div class="weather-body">
+            <img class="weather-icon" data-role="weather-icon" src="assets/hud/weather/unknown.svg" alt="">
+            <div class="weather-readout">
+              <div class="weather-temp" data-role="weather-temp">-- C</div>
+              <div class="weather-condition" data-role="weather-condition">WAITING FOR NETWORK</div>
+              <div class="weather-location" data-role="weather-location">UNKNOWN LOCATION</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="hud-panel sunset-panel panel-hidden" data-panel="sunset">
+          <div class="panel-topline">
+            <span class="panel-kicker">SOLAR DESCENT</span>
+            <span class="panel-state">ONLINE</span>
+          </div>
+          <div class="sunset-value" data-role="sunset-time">--:--</div>
+          <div class="sunset-track" aria-hidden="true">
+            <i data-role="sunset-progress"></i>
+          </div>
+          <div class="sunset-meta">
+            <span data-role="sunset-phase">WAITING FOR NETWORK</span>
+            <span data-role="sunset-percent">000%</span>
+            <strong data-role="sunset-countdown">--</strong>
+          </div>
+        </section>
+
+        <section class="hud-panel solar-cycle-panel panel-hidden" data-panel="solar-cycle">
+          <div class="panel-topline">
+            <span class="panel-kicker">SOLAR CYCLE</span>
+            <span class="panel-state">ONLINE</span>
+          </div>
+          <div class="solar-orbit" aria-hidden="true">
+            <i data-role="solar-marker"></i>
+          </div>
+          <div class="solar-readout">
+            <div><span>SUNRISE</span><strong data-role="solar-sunrise">--:--</strong></div>
+            <div><span>SUNSET</span><strong data-role="solar-sunset">--:--</strong></div>
+            <div><span>DAYLIGHT</span><strong data-role="solar-daylight">--H --M</strong></div>
+          </div>
+          <div class="sunset-track solar-track" aria-hidden="true">
+            <i data-role="solar-progress"></i>
+          </div>
+          <div class="sunset-meta">
+            <span data-role="solar-phase">WAITING FOR NETWORK</span>
+            <span data-role="solar-percent">000%</span>
+          </div>
+        </section>
+
+        <section class="hud-panel moon-panel panel-hidden" data-panel="moon-phase">
+          <div class="panel-topline">
+            <span class="panel-kicker">LUNAR PHASE</span>
+            <span class="panel-state">ONLINE</span>
+          </div>
+          <div class="moon-phase-grid" data-role="moon-phase-grid">
+            <div class="moon-phase-item" data-phase="new"><img src="assets/hud/moon/new.svg" alt=""><span>NEW</span></div>
+            <div class="moon-phase-item" data-phase="waxing-crescent"><img src="assets/hud/moon/waxing-crescent.svg" alt=""><span>WAX CRES</span></div>
+            <div class="moon-phase-item" data-phase="first-quarter"><img src="assets/hud/moon/first-quarter.svg" alt=""><span>FIRST Q</span></div>
+            <div class="moon-phase-item" data-phase="waxing-gibbous"><img src="assets/hud/moon/waxing-gibbous.svg" alt=""><span>WAX GIB</span></div>
+            <div class="moon-phase-item" data-phase="full"><img src="assets/hud/moon/full.svg" alt=""><span>FULL</span></div>
+            <div class="moon-phase-item" data-phase="waning-gibbous"><img src="assets/hud/moon/waning-gibbous.svg" alt=""><span>WAN GIB</span></div>
+            <div class="moon-phase-item" data-phase="last-quarter"><img src="assets/hud/moon/last-quarter.svg" alt=""><span>LAST Q</span></div>
+            <div class="moon-phase-item" data-phase="waning-crescent"><img src="assets/hud/moon/waning-crescent.svg" alt=""><span>WAN CRES</span></div>
+          </div>
+          <div class="moon-readout">
+            <span data-role="moon-current">WAITING FOR NETWORK</span>
+            <strong data-role="moon-illumination">--%</strong>
+          </div>
+        </section>
+
+        <section class="hud-panel air-quality-panel panel-hidden" data-panel="air-quality">
+          <div class="panel-topline">
+            <span class="panel-kicker">ATMOSPHERE</span>
+            <span class="panel-state">ONLINE</span>
+          </div>
+          <div class="aqi-prime">
+            <span>USAQI</span>
+            <strong data-role="aqi-value">---</strong>
+            <em data-role="aqi-status">WAITING</em>
+          </div>
+          <div class="aqi-list" data-role="aqi-list"></div>
+          <div class="weather-location" data-role="aqi-location">UNKNOWN LOCATION</div>
+        </section>
+
+        <section class="hud-panel note-panel panel-hidden" data-panel="note">
+          <div class="panel-topline">
+            <span class="panel-kicker" id="noteTitle">NOTE</span>
+            <span class="panel-state">USER</span>
+          </div>
+          <div class="note-body" id="noteBody">DOUBLE CLICK EDIT MODE TO CUSTOMIZE THIS NOTE.</div>
+        </section>
+
+        <section class="hud-panel countdown-panel panel-hidden" data-panel="countdown">
+          <div class="panel-topline">
+            <span class="panel-kicker" id="countdownTitle">TARGET DATE TIME COUNTDOWN</span>
+            <span class="panel-state" id="countdownState">ARMED</span>
+          </div>
+          <div class="countdown-value" id="countdownValue">000D 00:00:00</div>
+          <div class="countdown-track"><i id="countdownBar"></i></div>
+          <div class="countdown-meta">
+            <span id="countdownPercent">000%</span>
+            <strong id="countdownTarget">0000-00-00 00:00</strong>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

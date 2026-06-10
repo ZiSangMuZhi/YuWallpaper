@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>YuWallpaperSetup</AssemblyName>
+    <RootNamespace>HudWallpaper.Installer</RootNamespace>
+    <ApplicationIcon>..\HudWallpaper.App\Assets\AppIcon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="..\HudWallpaper.App\Assets\AppIcon.ico" Link="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\..\TERMS_OF_USE.md">
+      <LogicalName>TermsOfUse.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\dist\payload\**\*" Condition="Exists('..\..\dist\payload')">
+      <LogicalName>Payload\%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

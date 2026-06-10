@@ -1,0 +1,14 @@
+bin/
+obj/
+dist/
+tmp-build-verify/
+.edge-profile/
+*.user
+*.suo
+*.log
+*.pdb
+*.nupkg
+*.partial
+.vs/
+src/**/bin/
+src/**/obj/
