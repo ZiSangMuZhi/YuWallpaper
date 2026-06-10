@@ -1,7 +1,11 @@
 param(
   [string]$Version = "",
   [switch]$SkipLegacyInstaller,
-  [switch]$PublishGitHub
+  [switch]$PublishGitHub,
+  [switch]$Sign,
+  [string]$SigningThumbprint = "",
+  [string]$SignToolPath = "",
+  [string]$TimestampUrl = "http://timestamp.digicert.com"
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,6 +37,97 @@ function Get-GitHubCli {
   throw "GitHub CLI was not found. Install GitHub CLI or add gh.exe to PATH."
 }
 
+function Get-SignTool {
+  if (-not [string]::IsNullOrWhiteSpace($SignToolPath)) {
+    if (Test-Path -LiteralPath $SignToolPath) {
+      return $SignToolPath
+    }
+
+    throw "signtool.exe was not found at '$SignToolPath'."
+  }
+
+  $command = Get-Command signtool.exe -ErrorAction SilentlyContinue
+  if ($command) {
+    return $command.Source
+  }
+
+  $kitsRoot = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\bin"
+  $candidate = Get-ChildItem -Path $kitsRoot -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+    Sort-Object FullName -Descending |
+    Select-Object -First 1
+
+  if ($candidate) {
+    return $candidate.FullName
+  }
+
+  throw "signtool.exe was not found. Install the Windows SDK or pass -SignToolPath."
+}
+
+function Get-CodeSigningThumbprint {
+  if (-not [string]::IsNullOrWhiteSpace($SigningThumbprint)) {
+    return $SigningThumbprint.Trim()
+  }
+
+  $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
+    Where-Object { $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) } |
+    Sort-Object NotAfter -Descending |
+    Select-Object -First 1
+
+  if (-not $cert) {
+    throw "No current-user code signing certificate with a private key was found. Create one or pass -SigningThumbprint."
+  }
+
+  return $cert.Thumbprint
+}
+
+function Invoke-CodeSign {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$FilePath,
+    [Parameter(Mandatory = $true)]
+    [string]$Thumbprint,
+    [Parameter(Mandatory = $true)]
+    [string]$ToolPath
+  )
+
+  if (-not (Test-Path -LiteralPath $FilePath)) {
+    throw "Cannot sign missing file: $FilePath"
+  }
+
+  $args = @("sign", "/sha1", $Thumbprint, "/fd", "SHA256")
+  if (-not [string]::IsNullOrWhiteSpace($TimestampUrl)) {
+    $args += @("/tr", $TimestampUrl, "/td", "SHA256")
+  }
+  $args += $FilePath
+
+  & $ToolPath @args
+  if ($LASTEXITCODE -ne 0) {
+    throw "signtool failed for $FilePath"
+  }
+}
+
+function Invoke-CodeSignDirectory {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$DirectoryPath,
+    [Parameter(Mandatory = $true)]
+    [string]$Thumbprint,
+    [Parameter(Mandatory = $true)]
+    [string]$ToolPath
+  )
+
+  $files = Get-ChildItem -LiteralPath $DirectoryPath -Recurse -File |
+    Where-Object { $_.Extension -in ".exe", ".dll" }
+
+  foreach ($file in $files) {
+    $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+    if ($signature.Status -eq "NotSigned") {
+      Invoke-CodeSign -FilePath $file.FullName -Thumbprint $Thumbprint -ToolPath $ToolPath
+    }
+  }
+}
+
 if ([string]::IsNullOrWhiteSpace($Version)) {
   $project = [xml](Get-Content -LiteralPath $appProject -Raw)
   $Version = ($project.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
@@ -40,6 +135,22 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
   $Version = "0.1.0"
+}
+
+$signTool = $null
+$signingThumbprintValue = ""
+$signParams = ""
+if ($Sign) {
+  $signTool = Get-SignTool
+  $signingThumbprintValue = Get-CodeSigningThumbprint
+  $signParams = "/sha1 $signingThumbprintValue /fd SHA256"
+  if (-not [string]::IsNullOrWhiteSpace($TimestampUrl)) {
+    $signParams = "$signParams /tr $TimestampUrl /td SHA256"
+  }
+
+  Write-Host "Signing enabled:"
+  Write-Host "  Certificate: $signingThumbprintValue"
+  Write-Host "  SignTool: $signTool"
 }
 
 Remove-Item -LiteralPath $payload -Recurse -Force -ErrorAction SilentlyContinue
@@ -70,6 +181,10 @@ dotnet publish $uninstallerProject `
   -p:DebugType=none `
   -p:DebugSymbols=false
 
+if ($Sign) {
+  Invoke-CodeSignDirectory -DirectoryPath $payload -Thumbprint $signingThumbprintValue -ToolPath $signTool
+}
+
 if (-not $SkipLegacyInstaller) {
   dotnet publish $installerProject `
     --configuration Release `
@@ -84,6 +199,10 @@ if (-not $SkipLegacyInstaller) {
   $setup = Join-Path $installerOut "YuWallpaperSetup.exe"
   if (-not (Test-Path $setup)) {
     throw "Legacy installer was not generated: $setup"
+  }
+
+  if ($Sign) {
+    Invoke-CodeSign -FilePath $setup -Thumbprint $signingThumbprintValue -ToolPath $signTool
   }
 }
 
@@ -102,21 +221,29 @@ if ($PublishGitHub) {
   }
 }
 
-dotnet vpk pack `
-  --packId YuWallpaper `
-  --packVersion $Version `
-  --packDir $payload `
-  --mainExe YuWallpaper.exe `
-  --outputDir $releasesOut `
-  --runtime win-x64 `
-  --channel win `
-  --packTitle "Yu Wallpaper" `
-  --packAuthors "ZiSangMuZhi" `
-  --icon $iconPath `
-  --instLicense $termsPath `
-  --shortcuts "Desktop,StartMenuRoot" `
-  --splashProgressColor "#FFC300" `
-  --yes
+$packArgs = @(
+  "vpk", "pack",
+  "--packId", "YuWallpaper",
+  "--packVersion", $Version,
+  "--packDir", $payload,
+  "--mainExe", "YuWallpaper.exe",
+  "--outputDir", $releasesOut,
+  "--runtime", "win-x64",
+  "--channel", "win",
+  "--packTitle", "Yu Wallpaper",
+  "--packAuthors", "ZiSangMuZhi",
+  "--icon", $iconPath,
+  "--instLicense", $termsPath,
+  "--shortcuts", "Desktop,StartMenuRoot",
+  "--splashProgressColor", "#FFC300",
+  "--yes"
+)
+
+if ($Sign) {
+  $packArgs += @("--signParams", $signParams)
+}
+
+dotnet @packArgs
 
 if ($PublishGitHub) {
   $gh = Get-GitHubCli
