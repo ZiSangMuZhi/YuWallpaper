@@ -38,12 +38,22 @@ internal sealed class TelemetryBridge : IDisposable
     {
         if (_systemLoopTask is not null)
         {
+            PublishSettings();
             return;
         }
 
-        _collector.SetAudioAnalyzerEnabled(_settings.Current.AudioVisualizerEnabled);
-        SetOnlineTelemetryKinds(GetOnlineTelemetryKinds(_settings.Current), signal: false);
-        _collector.Start();
+        PublishSettings();
+        try
+        {
+            _collector.SetAudioAnalyzerEnabled(_settings.Current.AudioVisualizerEnabled);
+            SetOnlineTelemetryKinds(GetOnlineTelemetryKinds(_settings.Current), signal: false);
+            _collector.Start();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Telemetry collector start failed", ex);
+        }
+
         _systemLoopTask = Task.Run(() => RunSystemLoopAsync(_cts.Token));
         _audioLoopTask = Task.Run(() => RunAudioLoopAsync(_cts.Token));
         _onlineLoopTask = Task.Run(() => RunOnlineLoopAsync(_cts.Token));

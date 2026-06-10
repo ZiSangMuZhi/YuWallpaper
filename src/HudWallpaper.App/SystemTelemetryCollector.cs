@@ -64,10 +64,25 @@ internal sealed class SystemTelemetryCollector : IDisposable
             _ = counter.NextValue();
         }
 
-        _sensors.Start();
+        try
+        {
+            _sensors.Start();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Hardware sensor start failed", ex);
+        }
+
         if (_audioAnalyzerEnabled)
         {
-            _audioSampler.Start();
+            try
+            {
+                _audioSampler.Start();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Audio sampler start failed", ex);
+            }
         }
     }
 

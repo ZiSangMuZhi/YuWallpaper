@@ -5411,6 +5411,9 @@ function boot() {
   window.addEventListener("hud-telemetry", (event) => applyTelemetryFrame(event.detail || {}));
   if (window.chrome?.webview) {
     window.chrome.webview.addEventListener("message", (event) => applyTelemetryFrame(event.data || {}));
+    window.chrome.webview.postMessage({
+      type: "clientReady"
+    });
   }
 }
 

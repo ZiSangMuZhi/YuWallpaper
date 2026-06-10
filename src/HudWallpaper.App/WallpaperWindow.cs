@@ -70,15 +70,17 @@ internal sealed class WallpaperWindow : Window
             CoreWebView2HostResourceAccessKind.Allow);
         _webView.CoreWebView2.NavigationCompleted += (_, _) =>
         {
-            _telemetryBridge ??= new TelemetryBridge(_webView, _settings, new WindowInteropHelper(this).Handle);
-            _telemetryBridge.Start();
+            EnsureTelemetryBridgeStarted();
             if (_onlineTelemetryKindsFromWeb is not null)
             {
-                _telemetryBridge.SetOnlineTelemetryKinds(_onlineTelemetryKindsFromWeb);
+                _telemetryBridge?.SetOnlineTelemetryKinds(_onlineTelemetryKindsFromWeb);
             }
         };
 
-        _webView.Source = new Uri($"https://{AppWebHostName}/index.html");
+        var indexVersion = File.Exists(Path.Combine(webRoot, "index.html"))
+            ? File.GetLastWriteTimeUtc(Path.Combine(webRoot, "index.html")).Ticks
+            : DateTimeOffset.UtcNow.Ticks;
+        _webView.Source = new Uri($"https://{AppWebHostName}/index.html?v={indexVersion}");
     }
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -157,6 +159,10 @@ internal sealed class WallpaperWindow : Window
             {
                 _onlineTelemetryKindsFromWeb = ReadOnlineTelemetryKinds(root, requiredProperty.GetBoolean());
                 _telemetryBridge?.SetOnlineTelemetryKinds(_onlineTelemetryKindsFromWeb);
+            }
+            else if (type == "clientReady")
+            {
+                EnsureTelemetryBridgeStarted();
             }
         }
         catch (Exception ex)
@@ -715,6 +721,23 @@ internal sealed class WallpaperWindow : Window
     public void ReloadWallpaper()
     {
         _webView.Reload();
+    }
+
+    private void EnsureTelemetryBridgeStarted()
+    {
+        try
+        {
+            _telemetryBridge ??= new TelemetryBridge(_webView, _settings, new WindowInteropHelper(this).Handle);
+            _telemetryBridge.Start();
+            if (_onlineTelemetryKindsFromWeb is not null)
+            {
+                _telemetryBridge.SetOnlineTelemetryKinds(_onlineTelemetryKindsFromWeb);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Telemetry bridge start failed", ex);
+        }
     }
 
     private void OnSettingsChanged(object? sender, EventArgs e)
